@@ -26,7 +26,7 @@ class TestNotesBase(unittest.TestCase):
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
 
-class TestSanitizeFilename(unittest.TestCase):
+class TestSanitizeFilename(TestNotesBase):
     """Tests for the sanitize_filename function."""
 
     def test_basic_string(self):
@@ -106,6 +106,23 @@ class TestCreateNote(TestNotesBase):
         with patch("sys.stdout", new_callable=StringIO):
             filename = notes.create_note("Hello World")
         self.assertIn("Hello_World", filename)
+
+    def test_create_note_with_special_characters_in_title(self):
+        """Test that creating a note with special characters works correctly."""
+        title = "Meeting @Work! (2024) #notes"
+        with patch("sys.stdout", new_callable=StringIO):
+            filename = notes.create_note(title)
+        # The file should be created successfully
+        filepath = os.path.join(self.test_dir, filename)
+        self.assertTrue(os.path.exists(filepath))
+        # The file content should contain the original title as a heading
+        with open(filepath, "r") as f:
+            content = f.read()
+        self.assertIn(f"# {title}", content)
+        # The filename should be sanitized (special chars removed/replaced)
+        self.assertIn("Meeting_Work_2024_notes", filename)
+        for char in "@!()#":
+            self.assertNotIn(char, filename)
 
 
 class TestListNotes(TestNotesBase):
