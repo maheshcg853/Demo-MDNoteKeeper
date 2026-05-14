@@ -114,6 +114,47 @@ def get_note_title(filepath):
         return "Untitled"
 
 
+def search_notes(keyword):
+    """Search notes by keyword in title or content (case-insensitive)."""
+    ensure_notes_dir()
+    notes = sorted(
+        [f for f in os.listdir(NOTES_DIR) if f.endswith(".md")],
+        reverse=True,
+    )
+
+    keyword_lower = keyword.lower()
+    matches = []
+
+    for note in notes:
+        filepath = os.path.join(NOTES_DIR, note)
+        title = get_note_title(filepath)
+
+        # Check title
+        if keyword_lower in title.lower():
+            matches.append((note, title))
+            continue
+
+        # Check content
+        try:
+            with open(filepath, "r") as f:
+                content = f.read().lower()
+                if keyword_lower in content:
+                    matches.append((note, title))
+        except (IOError, OSError):
+            pass
+
+    if not matches:
+        print(f"No notes matching '{keyword}' found.")
+        return
+
+    print(f"\n{'#':<4} {'Title':<40} {'Date':<12}")
+    print("-" * 56)
+    for i, (note, title) in enumerate(matches, 1):
+        date = note[:8]
+        formatted_date = f"{date[:4]}-{date[4:6]}-{date[6:8]}"
+        print(f"{i:<4} {title:<40} {formatted_date:<12}")
+
+
 def sanitize_filename(name):
     """Convert a string to a safe filename."""
     return "".join(c if c.isalnum() or c in "-_ " else "" for c in name).strip().replace(" ", "_")
@@ -130,6 +171,7 @@ Usage:
   python notes.py list                        List all notes
   python notes.py view <number|filename>      View a note
   python notes.py delete <number|filename>    Delete a note
+  python notes.py search <keyword>            Search notes by keyword
   python notes.py help                        Show this help
 """)
 
@@ -163,6 +205,12 @@ def main():
             print("Usage: python notes.py delete <number|filename>")
             return
         delete_note(sys.argv[2])
+
+    elif command == "search":
+        if len(sys.argv) < 3:
+            print("Usage: python notes.py search <keyword>")
+            return
+        search_notes(sys.argv[2])
 
     elif command == "help":
         print_help()
